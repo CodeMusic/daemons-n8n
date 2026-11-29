@@ -68,10 +68,12 @@ for f in $(cd "$repo" && find nodes -name '*.node.js' | sort); do
     fail=1
   fi
 done
-echo "  workflows started: $(docker logs "$name" 2>&1 | grep -c '^Activated workflow')"
-errors=$(docker logs "$name" 2>&1 | grep -iE '\berror\b' | grep -viE 'Error tracking disabled|ERR_ERL_|getaddrinfo|ENOTFOUND|EAI_AGAIN|network' || true)
+echo "  workflows started: $(docker logs "$name" 2>&1 | grep -c 'Activated workflow')"
+# at debug level each line reads "<time> | <level> | ..."; a copy of a running n8n always carries its crash journal
+errors=$(docker logs "$name" 2>&1 | grep -E '\| (error|warn) \|' \
+  | grep -viE 'Error tracking disabled|crash-journal|ERR_ERL_|getaddrinfo|ENOTFOUND|EAI_AGAIN|ENETUNREACH|network' || true)
 if [ -n "$errors" ]; then
-  echo "  errors at start-up (beyond the network being cut off):"
+  echo "  errors and warnings at start-up (beyond the network being cut off):"
   echo "$errors" | head -20 | sed 's/^/    /'
 fi
 if [ "${KEEP:-}" = 1 ]; then
